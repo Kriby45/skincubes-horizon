@@ -1,0 +1,57 @@
+id = "skin_cubes"
+name = "Skin Cubes"
+version = "1.0.0"
+description = "The outer layer of player skins as solid cubes, first person sleeves and worn player heads included."
+authors = ["Kriby45"]
+credits = "An original take on the effect of 3D Skin Layers by tr7zw; none of its code. Developed with Claude: Sonnet 5.6."
+license = "MIT"
+api = "0.2"
+side = "client"
+capabilities = ["registries"]
+
+[native]
+game = "26.4.1"
+horizon = "fbf1ec3bd1fa6b7749fb4e9c66f58f94a2e6c5b6"
+mixins = "4b21053b491513f3991272cca1898e39889de06c"
+
+[[native.module]]
+id = "model"
+file = "crates/horizon-client/src/game/network/remote/skins.rs"
+name = "skin_cubes_model"
+source = "src/game/model.rs"
+
+[[native.mixin]]
+id = "body"
+target = "horizon_client::game::remote::skins::Game<'_>::skin_3d_model_body"
+kind = "HEAD"
+cancellable = true
+helper = "src/mixins/body.rs"
+bindings = [{ name = "game", ty = "&Game<'_>", value = "&*self" }, { name = "kind", ty = "&::std::sync::Arc<horizon_client::mobs::MobType>", value = "kind" }, { name = "skin", ty = "&str", value = "skin" }, { name = "slim", ty = "bool", value = "slim" }]
+
+[[native.mixin]]
+id = "far"
+target = "horizon_client::game::remote::Game<'_>::update_remote_skins"
+kind = "RETURN"
+helper = "src/mixins/far.rs"
+bindings = [{ name = "value", ty = "()", value = "$value" }, { name = "game", ty = "&mut Game<'_>", value = "&mut *self" }]
+
+[[native.mixin]]
+id = "arm"
+target = "horizon_client::game::frame_geometry::Game<'_>::first_person_arm"
+kind = "AFTER_CALL"
+selector = "horizon_client::mobs::render_model"
+ordinal = 0
+result = "()"
+require = 1
+helper = "src/mixins/arm.rs"
+bindings = [{ name = "game", ty = "&Game<'_>", value = "&*self" }, { name = "left", ty = "bool", value = "left" }, { name = "m", ty = "glam::Mat4", value = "m" }, { name = "light", ty = "u32", value = "light" }, { name = "start", ty = "usize", value = "$local:arm_start:0" }, { name = "out", ty = "&mut Vec<Vertex>", value = "&mut *out" }]
+
+[[native.mixin]]
+id = "head"
+target = "horizon_client::game::mob_blocks::Game::head_item_geometry"
+kind = "MODIFY_EXPRESSION_VALUE"
+selector = "self.worn_head_profile(kind, &stack)"
+ordinal = 0
+require = 1
+helper = "src/mixins/head.rs"
+bindings = [{ name = "value", ty = "Option<std::sync::Arc<serde_json::Value>>", value = "$value" }, { name = "game", ty = "&Game<'_>", value = "&*self" }, { name = "mob", ty = "&Mob", value = "mob" }, { name = "pose", ty = "glam::Mat4", value = "$local:pose:0" }, { name = "sink", ty = "&mut horizon_client::item_render::WorldSink<'_>", value = "$local_mut:sink:0" }]
